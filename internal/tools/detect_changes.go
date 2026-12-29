@@ -14,7 +14,37 @@ import (
 
 	"github.com/blackwell-systems/agent-lsp/internal/lsp"
 	"github.com/blackwell-systems/agent-lsp/internal/types"
+	"github.com/blackwell-systems/agent-lsp/internal/uri"
 )
+
+// gitCommand runs git in dir. A process pin sets GIT_CEILING_DIRECTORIES to
+// the pin's parent so repository discovery cannot walk above the pin.
+func gitCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Dir = dir
+	if pin := uri.AllowedRoot(); pin != "" {
+		cmd.Env = append(os.Environ(), "GIT_CEILING_DIRECTORIES="+filepath.Dir(pin))
+	}
+	return cmd
+}
+
+// confineGitRepo refuses a workspace whose Git toplevel sits outside the pin.
+func confineGitRepo(ctx context.Context, workspaceRoot string) error {
+	pin := uri.AllowedRoot()
+	if pin == "" {
+		return nil
+	}
+	cmd := gitCommand(ctx, workspaceRoot, "rev-parse", "--show-toplevel")
+	out, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("git repository is outside the workspace pin")
+	}
+	toplevel := strings.TrimSpace(string(out))
+	if _, err := ValidateFilePath(toplevel, pin); err != nil {
+		return fmt.Errorf("git repository %q is outside workspace pin %q", toplevel, pin)
+	}
+	return nil
+}
 
 // gitDiffArgs returns the git diff arguments for the given scope.
 // If diffRange is non-empty and scope is "committed", it overrides the default HEAD~1..HEAD.
@@ -62,13 +92,20 @@ func filterChangedFiles(root string, paths []string) []string {
 		if !filepath.IsAbs(p) {
 			abs = filepath.Join(root, p)
 		}
-		if _, err := os.Stat(abs); err != nil {
+		confined, err := ValidateFilePath(abs, root)
+		if err != nil {
 			continue
 		}
-		if lsp.LanguageIDFromPath(abs) == "plaintext" {
+		if _, err := ConfineAllowedPath(confined); err != nil {
 			continue
 		}
-		out = append(out, abs)
+		if _, err := os.Stat(confined); err != nil {
+			continue
+		}
+		if lsp.LanguageIDFromPath(confined) == "plaintext" {
+			continue
+		}
+		out = append(out, confined)
 	}
 	return out
 }
@@ -129,13 +166,16 @@ func HandleDetectChanges(ctx context.Context, client *lsp.LSPClient, args map[st
 	// Parse optional range for "committed" scope (e.g., "v0.7.0..HEAD", "abc123").
 	diffRange, _ := args["range"].(string)
 
-	// Run git diff.
+	// Run git diff. When the process is pinned, Git must not discover a
+	// repository above that pin.
+	if err := confineGitRepo(ctx, workspaceRoot); err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
 	gitArgs := gitDiffArgs(scope, diffRange)
 	if gitArgs == nil {
 		return types.ErrorResult("invalid range: revisions must not start with -"), nil
 	}
-	cmd := exec.CommandContext(ctx, "git", gitArgs...)
-	cmd.Dir = workspaceRoot
+	cmd := gitCommand(ctx, workspaceRoot, gitArgs...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

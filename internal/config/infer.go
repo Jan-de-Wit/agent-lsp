@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/blackwell-systems/agent-lsp/internal/uri"
 )
 
 // inferWorkspaceRoot walks the directory tree from filePath upward, searching
@@ -68,6 +70,11 @@ func inferWorkspaceRoot(filePath string) (root, languageID string, err error) {
 	}
 
 	for {
+		if pin := uri.AllowedRoot(); pin != "" {
+			if _, err := uri.ValidatePath(dir, pin); err != nil {
+				return "", "", nil
+			}
+		}
 		for _, m := range markers {
 			candidate := filepath.Join(dir, m.name)
 			if strings.HasPrefix(m.name, "*") {
@@ -93,6 +100,12 @@ func inferWorkspaceRoot(filePath string) (root, languageID string, err error) {
 		if parent == dir {
 			// Reached filesystem root with no marker found.
 			return "", "", nil
+		}
+		if pin := uri.AllowedRoot(); pin != "" {
+			if _, err := uri.ValidatePath(parent, pin); err != nil {
+				// Do not stat markers above the process pin.
+				return "", "", nil
+			}
 		}
 		dir = parent
 	}

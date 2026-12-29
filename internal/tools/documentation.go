@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/blackwell-systems/agent-lsp/internal/types"
+	uriPkg "github.com/blackwell-systems/agent-lsp/internal/uri"
 )
 
 // DocResult is the JSON-serializable response returned by HandleGetSymbolDocumentation.
@@ -52,6 +53,11 @@ var docDispatchers = map[string]docDispatcher{
 func findGoMod(dir string) (root string, moduleName string) {
 	current := dir
 	for {
+		if pin := uriPkg.AllowedRoot(); pin != "" {
+			if _, err := uriPkg.ValidatePath(current, pin); err != nil {
+				return "", ""
+			}
+		}
 		gomod := filepath.Join(current, "go.mod")
 		data, err := os.ReadFile(gomod)
 		if err == nil {
@@ -67,6 +73,11 @@ func findGoMod(dir string) (root string, moduleName string) {
 		parent := filepath.Dir(current)
 		if parent == current {
 			break
+		}
+		if pin := uriPkg.AllowedRoot(); pin != "" {
+			if _, err := uriPkg.ValidatePath(parent, pin); err != nil {
+				break
+			}
 		}
 		current = parent
 	}
@@ -179,7 +190,9 @@ func HandleGetSymbolDocumentation(ctx context.Context, args map[string]any) (typ
 		}
 	}
 
-	// Determine working directory
+	// Determine working directory. Stay inside the process pin: a parent
+	// go.mod above the pin is ignored, and an omitted file_path uses the pin
+	// rather than whatever cwd the host happened to start with.
 	cmdDir := ""
 	if filePath != "" {
 		dir := filepath.Dir(filePath)
@@ -189,6 +202,15 @@ func HandleGetSymbolDocumentation(ctx context.Context, args map[string]any) (typ
 		} else {
 			cmdDir = dir
 		}
+	} else if pin := uriPkg.AllowedRoot(); pin != "" {
+		cmdDir = pin
+	}
+	if cmdDir != "" {
+		confined, err := ConfineAllowedPath(cmdDir)
+		if err != nil {
+			return types.ErrorResult(err.Error()), nil
+		}
+		cmdDir = confined
 	}
 
 	// Run the command with a timeout.

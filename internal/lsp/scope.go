@@ -96,9 +96,15 @@ func generatePyrightScope(rootDir string, scopePaths []string) (*ScopeConfig, er
 		BackedUpFiles:  make(map[string]string),
 	}
 
-	// Back up existing config if present.
-	if _, err := os.Stat(configPath); err == nil {
+	if err := refuseSymlink(configPath); err != nil {
+		return nil, err
+	}
+	// Back up existing config if present. Lstat so a symlink is not followed.
+	if _, err := os.Lstat(configPath); err == nil {
 		backupPath := configPath + ".agent-lsp-backup"
+		if err := refuseSymlink(backupPath); err != nil {
+			return nil, err
+		}
 		if err := os.Rename(configPath, backupPath); err != nil {
 			return nil, fmt.Errorf("scope: failed to backup existing pyrightconfig.json: %w", err)
 		}
@@ -127,7 +133,7 @@ func generatePyrightScope(rootDir string, scopePaths []string) (*ScopeConfig, er
 		return nil, fmt.Errorf("scope: failed to marshal pyrightconfig: %w", err)
 	}
 
-	if err := os.WriteFile(configPath, data, 0644); err != nil {
+	if err := writeScopeFile(rootDir, configPath, data); err != nil {
 		return nil, fmt.Errorf("scope: failed to write pyrightconfig.json: %w", err)
 	}
 
@@ -144,9 +150,15 @@ func generateTSScope(rootDir string, scopePaths []string) (*ScopeConfig, error) 
 		BackedUpFiles:  make(map[string]string),
 	}
 
-	// Back up existing config if present.
-	if _, err := os.Stat(configPath); err == nil {
+	if err := refuseSymlink(configPath); err != nil {
+		return nil, err
+	}
+	// Back up existing config if present. Lstat so a symlink is not followed.
+	if _, err := os.Lstat(configPath); err == nil {
 		backupPath := configPath + ".agent-lsp-backup"
+		if err := refuseSymlink(backupPath); err != nil {
+			return nil, err
+		}
 		if err := os.Rename(configPath, backupPath); err != nil {
 			return nil, fmt.Errorf("scope: failed to backup existing tsconfig.json: %w", err)
 		}
@@ -182,7 +194,7 @@ func generateTSScope(rootDir string, scopePaths []string) (*ScopeConfig, error) 
 		return nil, fmt.Errorf("scope: failed to marshal tsconfig: %w", err)
 	}
 
-	if err := os.WriteFile(configPath, data, 0644); err != nil {
+	if err := writeScopeFile(rootDir, configPath, data); err != nil {
 		return nil, fmt.Errorf("scope: failed to write tsconfig.json: %w", err)
 	}
 

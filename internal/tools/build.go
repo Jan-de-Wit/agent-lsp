@@ -377,11 +377,31 @@ func FindTestFiles(_ context.Context, root, lang, sourceFile string) (TestFileRe
 	if testFiles == nil {
 		testFiles = []string{}
 	}
+	testFiles = confineTestFiles(root, testFiles)
 
 	return TestFileResult{
 		SourceFile: absSource,
 		TestFiles:  testFiles,
 	}, nil
+}
+
+// confineTestFiles drops glob hits that resolve outside the workspace root or
+// the process pin. filepath.Glob follows a tests/ symlink, so the returned
+// names can look in-workspace while the files live elsewhere.
+func confineTestFiles(root string, files []string) []string {
+	out := make([]string, 0, len(files))
+	for _, f := range files {
+		if root != "" {
+			if _, err := ValidateFilePath(f, root); err != nil {
+				continue
+			}
+		}
+		if _, err := ConfineAllowedPath(f); err != nil {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 // --- helpers ---

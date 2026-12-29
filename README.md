@@ -128,7 +128,7 @@ export AGENT_LSP_OUTPUT_FORMAT=json
 
 ### Workspace pin
 
-On startup the binary pins every workspace path to `AGENT_LSP_ALLOWED_ROOT`, or to the process working directory when that variable is unset. `start_lsp`, auto-init, builds, tests, simulation, git change detection, and related path arguments must stay inside that root. Nested directories such as `web/` are allowed. Passive `connect=` addresses must be loopback. Loading `.agent-lsp/cache.db.gz` at startup stays off unless `AGENT_LSP_AUTO_IMPORT_CACHE=1`.
+On startup the binary pins every workspace path to `AGENT_LSP_ALLOWED_ROOT`, or to the process working directory when that variable is unset. `start_lsp`, auto-init, builds, tests, simulation, git change detection, and related path arguments must stay inside that root. Nested directories such as `web/` are allowed. Scope config writes refuse symlinks. Parent `go.mod` walks, workspace-marker inference, and Git repository discovery stop at the pin. Test-file globs that resolve outside the workspace are dropped. Passive `connect=` addresses must be loopback. Loading `.agent-lsp/cache.db.gz` at startup stays off unless `AGENT_LSP_AUTO_IMPORT_CACHE=1`.
 
 Benchmark: `go run scripts/gcf-benchmark.go`. See [docs/guide/gcf-integration.md](./docs/guide/gcf-integration.md) for architecture details.
 
