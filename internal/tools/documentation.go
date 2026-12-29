@@ -130,8 +130,18 @@ func HandleGetSymbolDocumentation(ctx context.Context, args map[string]any) (typ
 	if symbol == "" {
 		return types.ErrorResult("symbol is required"), nil
 	}
+	if strings.HasPrefix(strings.TrimSpace(symbol), "-") {
+		return types.ErrorResult("symbol must not start with -"), nil
+	}
 	if languageID == "" {
 		return types.ErrorResult("language_id is required"), nil
+	}
+	if filePath != "" {
+		confined, err := ConfineAllowedPath(filePath)
+		if err != nil {
+			return types.ErrorResult(err.Error()), nil
+		}
+		filePath = confined
 	}
 
 	// Check for explicitly unsupported languages

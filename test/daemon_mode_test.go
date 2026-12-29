@@ -336,6 +336,7 @@ func (e *dmEnv) connect(ctx context.Context, name string, extraEnv ...string) *d
 	cmd := exec.Command(e.bin, "--config", e.cfg)
 	cmd.Dir = e.home
 	cmd.Env = append(append(os.Environ(), "HOME="+e.home, "AGENT_LSP_OUTPUT_FORMAT=json"), extraEnv...)
+	pinIntegrationWorkspace(cmd)
 	session, err := mcp.NewClient(&mcp.Implementation{Name: "daemon-mode-test-" + name, Version: "1"}, nil).Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
 	if err != nil {
 		e.t.Fatal(err)

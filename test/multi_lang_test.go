@@ -374,6 +374,7 @@ func runLanguageTest(t *testing.T, binaryPath string, lang langConfig) langTestR
 	if lang.javaHome != "" {
 		cmd.Env = append(os.Environ(), "JAVA_HOME="+lang.javaHome)
 	}
+	pinIntegrationWorkspace(cmd)
 
 	// Connect via MCP CommandTransport.
 	client := mcp.NewClient(&mcp.Implementation{Name: "multi-lang-test", Version: "1.0"}, nil)
@@ -2004,6 +2005,7 @@ func TestGetChangeImpact(t *testing.T) {
 	mainFile := filepath.Join(goFixture, "main.go")
 
 	cmd := exec.Command(binaryPath, "go", lspBinaryPath)
+	pinIntegrationWorkspace(cmd)
 	client := mcp.NewClient(&mcp.Implementation{Name: "change-impact-test", Version: "1.0"}, nil)
 	transport := &mcp.CommandTransport{Command: cmd}
 	session, err := client.Connect(ctx, transport, nil)
@@ -2143,6 +2145,7 @@ func TestGetCrossRepoReferences(t *testing.T) {
 	mainFile := filepath.Join(goFixture, "main.go")
 
 	cmd := exec.Command(binaryPath, "go", lspBinaryPath)
+	pinIntegrationWorkspace(cmd)
 	client := mcp.NewClient(&mcp.Implementation{Name: "cross-repo-test", Version: "1.0"}, nil)
 	transport := &mcp.CommandTransport{Command: cmd}
 	session, err := client.Connect(ctx, transport, nil)
@@ -2370,6 +2373,7 @@ func TestFuzzyPositionFallback(t *testing.T) {
 	mainFile := filepath.Join(goFixture, "main.go")
 
 	cmd := exec.Command(binaryPath, "go", lspBinaryPath)
+	pinIntegrationWorkspace(cmd)
 	client := mcp.NewClient(&mcp.Implementation{Name: "fuzzy-fallback-test", Version: "1.0"}, nil)
 	transport := &mcp.CommandTransport{Command: cmd}
 	session, err := client.Connect(ctx, transport, nil)

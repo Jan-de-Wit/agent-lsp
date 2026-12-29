@@ -38,6 +38,11 @@ func HandleRunBuild(ctx context.Context, args map[string]any) (types.ToolResult,
 	if workspaceDir == "" {
 		return types.ErrorResult("workspace_dir is required"), nil
 	}
+	confinedDir, err := ConfineAllowedPath(workspaceDir)
+	if err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
+	workspaceDir = confinedDir
 
 	path, _ := args["path"].(string)
 	lang, _ := args["language"].(string)
@@ -48,7 +53,9 @@ func HandleRunBuild(ctx context.Context, args map[string]any) (types.ToolResult,
 			return types.ErrorResult(fmt.Sprintf("inferring workspace root: %s", err)), nil
 		}
 		if root != "" {
-			workspaceDir = root
+			if confinedRoot, confineErr := ConfineAllowedPath(root); confineErr == nil {
+				workspaceDir = confinedRoot
+			}
 		}
 		lang = detectedLang
 	}
@@ -78,6 +85,11 @@ func HandleRunTests(ctx context.Context, args map[string]any) (types.ToolResult,
 	if workspaceDir == "" {
 		return types.ErrorResult("workspace_dir is required"), nil
 	}
+	confinedDir, err := ConfineAllowedPath(workspaceDir)
+	if err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
+	workspaceDir = confinedDir
 
 	path, _ := args["path"].(string)
 	lang, _ := args["language"].(string)
@@ -88,7 +100,9 @@ func HandleRunTests(ctx context.Context, args map[string]any) (types.ToolResult,
 			return types.ErrorResult(fmt.Sprintf("inferring workspace root: %s", err)), nil
 		}
 		if root != "" {
-			workspaceDir = root
+			if confinedRoot, confineErr := ConfineAllowedPath(root); confineErr == nil {
+				workspaceDir = confinedRoot
+			}
 		}
 		lang = detectedLang
 	}
@@ -123,10 +137,22 @@ func HandleGetTestsForFile(ctx context.Context, args map[string]any) (types.Tool
 	if filePath == "" {
 		return types.ErrorResult("file_path is required"), nil
 	}
+	confinedFile, err := ConfineAllowedPath(filePath)
+	if err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
+	filePath = confinedFile
 
 	root, lang, err := config.InferWorkspaceRoot(filePath)
 	if err != nil {
 		return types.ErrorResult(fmt.Sprintf("inferring workspace root: %s", err)), nil
+	}
+	if root != "" {
+		if confinedRoot, confineErr := ConfineAllowedPath(root); confineErr != nil {
+			root = filepath.Dir(filePath)
+		} else {
+			root = confinedRoot
+		}
 	}
 
 	result, err := FindTestFiles(ctx, root, lang, filePath)
@@ -149,6 +175,15 @@ func RunBuild(ctx context.Context, root, lang, path string) (BuildResult, error)
 	runner, ok := runnerFor(lang)
 	if !ok {
 		return BuildResult{}, fmt.Errorf("unsupported language: %s", lang)
+	}
+
+	if confined, err := ConfineAllowedPath(root); err != nil {
+		return BuildResult{}, err
+	} else {
+		root = confined
+	}
+	if err := rejectUnsafeRunPath(root, path); err != nil {
+		return BuildResult{}, err
 	}
 
 	// Resolve the path placeholder. A configured command gets only the path
@@ -194,6 +229,15 @@ func RunTests(ctx context.Context, root, lang, path string) (TestResult, error) 
 	runner, ok := runnerFor(lang)
 	if !ok {
 		return TestResult{}, fmt.Errorf("unsupported language: %s", lang)
+	}
+
+	if confined, err := ConfineAllowedPath(root); err != nil {
+		return TestResult{}, err
+	} else {
+		root = confined
+	}
+	if err := rejectUnsafeRunPath(root, path); err != nil {
+		return TestResult{}, err
 	}
 
 	// Resolve the path placeholder. A configured command gets only the path
@@ -378,6 +422,32 @@ func resolveTestPath(lang, path string) string {
 	default:
 		return ""
 	}
+}
+
+// rejectUnsafeRunPath refuses a build/test path that would be interpreted as
+// a command-line flag, and keeps filesystem paths inside the workspace root.
+func rejectUnsafeRunPath(root, path string) error {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return nil
+	}
+	if strings.HasPrefix(path, "-") {
+		return fmt.Errorf("path must not start with -")
+	}
+	looksLikeFS := strings.HasPrefix(path, ".") || strings.HasPrefix(path, "/") || strings.ContainsRune(path, filepath.Separator) || path == ".."
+	if !looksLikeFS {
+		return nil
+	}
+	check := strings.TrimSuffix(path, "/...")
+	check = strings.TrimSuffix(check, string(filepath.Separator)+"...")
+	if !filepath.IsAbs(check) {
+		check = filepath.Join(root, check)
+	}
+	if _, err := ValidateFilePath(check, root); err != nil {
+		return err
+	}
+	_, err := ConfineAllowedPath(check)
+	return err
 }
 
 // applyPathArg replaces "{path}" placeholders in args with resolvedPath.

@@ -60,6 +60,7 @@ func TestGetSymbolDocumentation(t *testing.T) {
 	// get_symbol_documentation, which runs shell commands independently of
 	// any LSP session).
 	cmd := exec.CommandContext(ctx, binaryPath)
+	pinIntegrationWorkspace(cmd)
 	client := mcp.NewClient(&mcp.Implementation{Name: "documentation-test", Version: "1.0"}, nil)
 	transport := &mcp.CommandTransport{Command: cmd}
 	session, err := client.Connect(ctx, transport, nil)

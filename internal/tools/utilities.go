@@ -43,6 +43,17 @@ func HandleDidChangeWatchedFiles(ctx context.Context, client *lsp.LSPClient, arg
 		if uri == "" {
 			return types.ErrorResult(fmt.Sprintf("changes[%d].uri is required", i)), nil
 		}
+		filePath, err := URIToFilePath(uri)
+		if err != nil {
+			return types.ErrorResult(fmt.Sprintf("changes[%d].uri: %s", i, err)), nil
+		}
+		root := client.RootDir()
+		if _, err := ValidateFilePath(filePath, root); err != nil {
+			return types.ErrorResult(fmt.Sprintf("changes[%d].uri: %s", i, err)), nil
+		}
+		if _, err := ConfineAllowedPath(filePath); err != nil {
+			return types.ErrorResult(fmt.Sprintf("changes[%d].uri: %s", i, err)), nil
+		}
 
 		changeType, err := toInt(m, "type")
 		if err != nil {

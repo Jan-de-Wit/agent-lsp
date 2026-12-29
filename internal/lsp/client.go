@@ -430,6 +430,9 @@ const brokerCapabilitiesMethod = "agentLsp/serverCapabilities"
 // the server's capabilities. Use this when the IDE already has a language
 // server running (e.g., gopls -listen=:9999).
 func NewPassiveClient(addr string) (*LSPClient, error) {
+	if err := requireLoopbackAddr(addr); err != nil {
+		return nil, err
+	}
 	conn, err := net.DialTimeout("tcp", addr, 5*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to language server at %s: %w", addr, err)
@@ -1538,6 +1541,11 @@ func isGoplsPath(serverPath string) bool {
 
 // Initialize starts the LSP process and performs the LSP handshake.
 func (c *LSPClient) Initialize(ctx context.Context, rootDir string) error {
+	confined, err := uripkg.ConfineToAllowedRoot(rootDir)
+	if err != nil {
+		return err
+	}
+	rootDir = confined
 	c.rootDir = rootDir
 	c.recordLeanIndex(rootDir)
 	// Passive and daemon clients are already connected over a socket, with
@@ -1552,7 +1560,7 @@ func (c *LSPClient) Initialize(ctx context.Context, rootDir string) error {
 
 	// Auto-import: if the cache is empty and a team-shared artifact exists
 	// in the workspace, load it to skip cold-start indexing.
-	if c.refCache != nil {
+	if c.refCache != nil && cacheAutoImportEnabled() {
 		entries, _ := c.refCache.Stats()
 		artifactPath := filepath.Join(rootDir, ".agent-lsp", "cache.db.gz")
 		if entries == 0 {
@@ -2018,6 +2026,11 @@ func (c *LSPClient) Restart(ctx context.Context, rootDir string) (int, error) {
 	if c.isPassive {
 		return 0, fmt.Errorf("this server was connected with connect= and is not run by agent-lsp; restart it where it runs, then call start_lsp with connect again")
 	}
+	confined, err := uripkg.ConfineToAllowedRoot(rootDir)
+	if err != nil {
+		return 0, err
+	}
+	rootDir = confined
 	// Snapshot the documents open in the outgoing session so the fresh server
 	// can be brought back to the same state. Some servers (mql-lsp-server)
 	// drive their workspace symbol index from opened documents only — without
@@ -3761,6 +3774,11 @@ func (c *LSPClient) GetWorkspaceFolders() []workspaceFolder {
 // workspace/didChangeWorkspaceFolders. The LSP server re-indexes the new root
 // and cross-folder references become available immediately.
 func (c *LSPClient) AddWorkspaceFolder(ctx context.Context, path string) error {
+	confined, err := uripkg.ConfineToAllowedRoot(path)
+	if err != nil {
+		return err
+	}
+	path = confined
 	folderURI := PathToFileURI(path)
 	folder := workspaceFolder{URI: folderURI, Name: path}
 

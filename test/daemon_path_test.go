@@ -50,6 +50,7 @@ func TestDaemonPathDiagnostics(t *testing.T) {
 	defer cancel()
 	cmd := exec.Command(getMultilangBinary(t), "--config", cfg)
 	cmd.Env = append(os.Environ(), "HOME="+home, "AGENT_LSP_OUTPUT_FORMAT=json")
+	pinIntegrationWorkspace(cmd)
 	session, err := mcp.NewClient(&mcp.Implementation{Name: "daemon-path-test", Version: "1"}, nil).Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
 	if err != nil {
 		t.Fatal(err)

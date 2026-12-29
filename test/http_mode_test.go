@@ -197,6 +197,7 @@ func launchHTTPModeServer(t *testing.T, bin string, opts httpModeOptions) *httpM
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = work
 	cmd.Env = httpModeEnv(home, opts.token, opts.extraEnv)
+	pinIntegrationWorkspace(cmd)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	s := &httpModeServer{
 		t:      t,
@@ -944,6 +945,7 @@ func TestHTTPModeLogNotificationsReachTheirSession(t *testing.T) {
 		cmd := exec.Command(bin, "go:gopls")
 		cmd.Dir = httpModeTempDir(t, "alw")
 		cmd.Env = httpModeEnv(httpModeTempDir(t, "alh"), "", []string{"LOG_LEVEL=debug"})
+		pinIntegrationWorkspace(cmd)
 		logs := &httpModeLogs{}
 		cs, err := mcp.NewClient(&mcp.Implementation{Name: "http-mode-test", Version: "1"}, &mcp.ClientOptions{LoggingMessageHandler: logs.handle}).
 			Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)

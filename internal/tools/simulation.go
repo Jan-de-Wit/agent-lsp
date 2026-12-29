@@ -43,9 +43,14 @@ func HandleCreateSimulationSession(ctx context.Context, mgr *session.SessionMana
 		return types.ErrorResult("language is required"), nil
 	}
 
-	// Validate path safety
-	_, err := ValidateFilePath(workspaceRoot, "")
+	// Validate path safety and, when the process is pinned, keep the
+	// simulation workspace inside the allowed root.
+	confinedRoot, err := ConfineAllowedPath(workspaceRoot)
 	if err != nil {
+		return types.ErrorResult(fmt.Sprintf("invalid workspace_root: %s", err)), nil
+	}
+	workspaceRoot = confinedRoot
+	if _, err := ValidateFilePath(workspaceRoot, ""); err != nil {
 		return types.ErrorResult(fmt.Sprintf("invalid workspace_root: %s", err)), nil
 	}
 
@@ -283,6 +288,12 @@ func simulateEditAtomicCore(ctx context.Context, mgr *session.SessionManager, ar
 	if !ok || filePath == "" {
 		return nil, errors.New("file_path is required")
 	}
+
+	confinedRoot, err := ConfineAllowedPath(workspaceRoot)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace_root: %s", err)
+	}
+	workspaceRoot = confinedRoot
 
 	// Validate file path: it must lie inside the workspace being simulated.
 	if _, err := ValidateFilePath(filePath, workspaceRoot); err != nil {

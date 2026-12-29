@@ -182,6 +182,13 @@ func registerWorkspaceTools(d toolDeps) {
 			OpenWorldHint:   boolPtr(false),
 		},
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args StartLspArgs) (*mcp.CallToolResult, any, error) {
+		if args.RootDir != "" {
+			confined, err := tools.ConfineAllowedPath(args.RootDir)
+			if err != nil {
+				return makeCallToolResult(types.ErrorResult(err.Error())), nil, nil
+			}
+			args.RootDir = confined
+		}
 		// Passive mode: connect to an already-running language server via TCP.
 		if args.Connect != "" {
 			if existing := d.cs.get(); existing != nil {
@@ -274,6 +281,13 @@ func registerWorkspaceTools(d toolDeps) {
 		// A daemon client's server runs under the broker: restart the daemon.
 		if c := d.cs.get(); c != nil && c.IsDaemon() {
 			if sm, ok := d.resolver.(*lsp.ServerManager); ok {
+				if args.RootDir != "" {
+					confined, err := tools.ConfineAllowedPath(args.RootDir)
+					if err != nil {
+						return makeCallToolResult(types.ErrorResult(err.Error())), nil, nil
+					}
+					args.RootDir = confined
+				}
 				fresh, err := sm.RestartDaemon(ctx, c, args.RootDir)
 				if err != nil {
 					d.cs.set(nil)

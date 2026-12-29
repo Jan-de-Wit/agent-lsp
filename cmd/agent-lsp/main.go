@@ -25,6 +25,7 @@ import (
 	"github.com/blackwell-systems/agent-lsp/internal/logging"
 	"github.com/blackwell-systems/agent-lsp/internal/lsp"
 	"github.com/blackwell-systems/agent-lsp/internal/tools"
+	"github.com/blackwell-systems/agent-lsp/internal/uri"
 )
 
 const gracefulShutdownTimeout = 5 * time.Second
@@ -94,6 +95,10 @@ func main() {
 	}
 
 	logging.SetLevelFromEnv()
+	if err := uri.PinAllowedRootFromEnv(); err != nil {
+		fmt.Fprintf(os.Stderr, "allowed root: %v\n", err)
+		os.Exit(1)
+	}
 	parsed, err := config.ParseArgs(os.Args[1:])
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "usage (single-server): agent-lsp <language-id> <lsp-server-binary> [args...]")

@@ -126,6 +126,10 @@ GCF is enabled by default. To revert to JSON:
 export AGENT_LSP_OUTPUT_FORMAT=json
 ```
 
+### Workspace pin
+
+On startup the binary pins every workspace path to `AGENT_LSP_ALLOWED_ROOT`, or to the process working directory when that variable is unset. `start_lsp`, auto-init, builds, tests, simulation, git change detection, and related path arguments must stay inside that root. Nested directories such as `web/` are allowed. Passive `connect=` addresses must be loopback. Loading `.agent-lsp/cache.db.gz` at startup stays off unless `AGENT_LSP_AUTO_IMPORT_CACHE=1`.
+
 Benchmark: `go run scripts/gcf-benchmark.go`. See [docs/guide/gcf-integration.md](./docs/guide/gcf-integration.md) for architecture details.
 
 **GCF:** [gcformat.com](https://gcformat.com) · [Spec](https://github.com/blackwell-systems/gcf) · [Go](https://github.com/blackwell-systems/gcf-go) · [Python](https://github.com/blackwell-systems/gcf-python) · [TypeScript](https://github.com/blackwell-systems/gcf-typescript) · [Playground](https://gcformat.com/playground.html)

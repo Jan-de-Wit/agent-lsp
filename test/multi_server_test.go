@@ -215,6 +215,7 @@ func msStartAgent(t *testing.T, timeout time.Duration, extraEnv []string, args .
 	cmd.Env = append(os.Environ(), "HOME="+home, "AGENT_LSP_OUTPUT_FORMAT=json")
 	cmd.Env = append(cmd.Env, msGoEnv()...)
 	cmd.Env = append(cmd.Env, extraEnv...)
+	pinIntegrationWorkspace(cmd)
 	session, err := mcp.NewClient(&mcp.Implementation{Name: "multi-server-test", Version: "1"}, nil).
 		Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
 	if err != nil {

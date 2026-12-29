@@ -106,6 +106,16 @@ func HandleDetectChanges(ctx context.Context, client *lsp.LSPClient, args map[st
 	if workspaceRoot == "" {
 		return types.ErrorResult("workspace_root is required when no LSP root is set"), nil
 	}
+	confinedRoot, err := ConfineAllowedPath(workspaceRoot)
+	if err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
+	workspaceRoot = confinedRoot
+	if clientRoot := client.RootDir(); clientRoot != "" {
+		if _, err := ValidateFilePath(workspaceRoot, clientRoot); err != nil {
+			return types.ErrorResult(err.Error()), nil
+		}
+	}
 
 	// Parse scope (default "unstaged") and optional range for "committed" scope.
 	scope, _ := args["scope"].(string)

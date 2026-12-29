@@ -200,11 +200,16 @@ func HandleDetectLspServers(ctx context.Context, _ *lsp.LSPClient, args map[stri
 	if dir == "" {
 		return types.ErrorResult("workspace_dir is required"), nil
 	}
+	confined, err := ConfineAllowedPath(dir)
+	if err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
+	dir = confined
 
 	// Score languages by presence in the workspace.
 	scores := make(map[string]int)
 
-	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil // skip unreadable entries
 		}

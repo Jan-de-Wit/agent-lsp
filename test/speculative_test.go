@@ -278,6 +278,7 @@ func runSpeculativeLanguageTest(t *testing.T, binaryPath string, lang speculativ
 
 	args := append([]string{lang.id, lspBinaryPath}, lang.serverArgs...)
 	cmd := exec.Command(binaryPath, args...)
+	pinIntegrationWorkspace(cmd)
 	client := mcp.NewClient(&mcp.Implementation{Name: "speculative-session-test", Version: "1.0"}, nil)
 	transport := &mcp.CommandTransport{Command: cmd}
 	session, err := client.Connect(ctx, transport, nil)

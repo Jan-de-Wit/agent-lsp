@@ -31,6 +31,18 @@ func HandleStartLsp(
 
 	languageID, _ := args["language_id"].(string)
 
+	confinedRoot, err := ConfineAllowedPath(rootDir)
+	if err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
+	rootDir = confinedRoot
+	if info, statErr := os.Stat(rootDir); statErr != nil || !info.IsDir() {
+		if statErr != nil {
+			return types.ErrorResult(fmt.Sprintf("root_dir %s: %s", rootDir, statErr)), nil
+		}
+		return types.ErrorResult(fmt.Sprintf("root_dir %s is not a directory", rootDir)), nil
+	}
+
 	// Shutdown any existing client.
 	if existing := getClient(); existing != nil {
 		_ = existing.Shutdown(ctx) // best-effort
@@ -170,6 +182,11 @@ func HandleRestartLspServer(ctx context.Context, client *lsp.LSPClient, args map
 	if err != nil {
 		return types.ErrorResult(err.Error()), nil
 	}
+	confinedRoot, err := ConfineAllowedPath(rootDir)
+	if err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
+	rootDir = confinedRoot
 	reopened, err := client.Restart(ctx, rootDir)
 	if err != nil {
 		return types.ErrorResult(fmt.Sprintf("failed to restart LSP server: %s", err)), nil

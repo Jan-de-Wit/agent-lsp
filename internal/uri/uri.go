@@ -127,11 +127,25 @@ func ValidatePath(path, rootDir string) (string, error) {
 		if resolvedRoot, evalErr := filepath.EvalSymlinks(absRoot); evalErr == nil {
 			absRoot = resolvedRoot
 		}
-		if clean != absRoot && !strings.HasPrefix(clean, absRoot+string(filepath.Separator)) {
+		if !pathWithinRoot(clean, absRoot) {
 			return "", fmt.Errorf("file path %q is outside workspace root %q", clean, absRoot)
 		}
 	}
 	return clean, nil
+}
+
+// pathWithinRoot reports whether clean is absRoot or a descendant of it.
+// A root of "/" must accept "/tmp/x": appending a separator would look for
+// the prefix "//", which no normal path has.
+func pathWithinRoot(clean, absRoot string) bool {
+	if clean == absRoot {
+		return true
+	}
+	prefix := absRoot
+	if !strings.HasSuffix(prefix, string(filepath.Separator)) {
+		prefix += string(filepath.Separator)
+	}
+	return strings.HasPrefix(clean, prefix)
 }
 
 // resolveExistingAncestor returns path with symlinks resolved. If path itself

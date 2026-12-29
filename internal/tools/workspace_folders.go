@@ -25,6 +25,12 @@ func HandleAddWorkspaceFolder(ctx context.Context, client *lsp.LSPClient, args m
 		return types.ErrorResult("path is required"), nil
 	}
 
+	confined, err := ConfineAllowedPath(path)
+	if err != nil {
+		return types.ErrorResult(err.Error()), nil
+	}
+	path = confined
+
 	if err := client.AddWorkspaceFolder(ctx, path); err != nil {
 		return types.ErrorResult(fmt.Sprintf("add_workspace_folder: %s", err)), nil
 	}

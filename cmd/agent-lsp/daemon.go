@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/blackwell-systems/agent-lsp/internal/lsp"
+	"github.com/blackwell-systems/agent-lsp/internal/uri"
 )
 
 // runDaemonBroker is called when the binary is invoked as "agent-lsp daemon-broker".
@@ -37,6 +38,16 @@ func runDaemonBroker(args []string) {
 		fmt.Fprintln(os.Stderr, "usage: agent-lsp daemon-broker --root-dir=X --language=Y --command=binary,arg1,arg2")
 		os.Exit(1)
 	}
+	if err := uri.PinAllowedRootFromEnv(); err != nil {
+		fmt.Fprintf(os.Stderr, "daemon-broker: allowed root: %v\n", err)
+		os.Exit(1)
+	}
+	confined, err := uri.ConfineToAllowedRoot(rootDir)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "daemon-broker: %v\n", err)
+		os.Exit(1)
+	}
+	rootDir = confined
 
 	parts := strings.Split(command, ",")
 	cfg := lsp.BrokerConfig{

@@ -69,6 +69,7 @@ func TestErrorPaths(t *testing.T) {
 	nonExistentFile := filepath.Join(goFixture, "does_not_exist_99999.go")
 
 	cmd := exec.Command(binaryPath, "go", lspBinaryPath)
+	pinIntegrationWorkspace(cmd)
 	client := mcp.NewClient(&mcp.Implementation{Name: "error-paths-test", Version: "1.0"}, nil)
 	transport := &mcp.CommandTransport{Command: cmd}
 	session, err := client.Connect(ctx, transport, nil)

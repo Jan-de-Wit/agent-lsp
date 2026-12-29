@@ -35,6 +35,12 @@ func ValidateFilePath(filePath, rootDir string) (string, error) {
 	return uriPkg.ValidatePath(filePath, rootDir)
 }
 
+// ConfineAllowedPath applies the process workspace pin when one is set.
+// Unpinned library callers keep the historical behaviour.
+func ConfineAllowedPath(path string) (string, error) {
+	return uriPkg.ConfineToAllowedRoot(path)
+}
+
 // WithDocument reads filePath from disk, opens it on the LSP client, then calls cb.
 // T is the callback return type. On error, returns zero value of T and the error.
 func WithDocument[T any](

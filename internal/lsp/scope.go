@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/blackwell-systems/agent-lsp/internal/logging"
+	uripkg "github.com/blackwell-systems/agent-lsp/internal/uri"
 )
 
 // ScopeConfig holds the state needed to clean up generated config files.
@@ -39,6 +40,18 @@ type ScopeConfig struct {
 func GenerateScopeConfig(rootDir string, languageID string, scopePaths []string) (*ScopeConfig, error) {
 	if len(scopePaths) == 0 {
 		return nil, nil
+	}
+	if _, err := uripkg.ConfineToAllowedRoot(rootDir); err != nil {
+		return nil, err
+	}
+	for _, p := range scopePaths {
+		joined := p
+		if !filepath.IsAbs(p) {
+			joined = filepath.Join(rootDir, p)
+		}
+		if _, err := uripkg.ValidatePath(joined, rootDir); err != nil {
+			return nil, fmt.Errorf("scope path %q: %w", p, err)
+		}
 	}
 
 	switch languageID {

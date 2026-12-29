@@ -14,6 +14,7 @@ import (
 
 	"github.com/blackwell-systems/agent-lsp/internal/config"
 	"github.com/blackwell-systems/agent-lsp/internal/logging"
+	uripkg "github.com/blackwell-systems/agent-lsp/internal/uri"
 )
 
 // brokerStartTimeout returns how long startOrConnectDaemon waits for a
@@ -239,6 +240,9 @@ func checkRootDir(rootDir string) error {
 	}
 	if !info.IsDir() {
 		return fmt.Errorf("root_dir %s is not a directory", rootDir)
+	}
+	if _, err := uripkg.ConfineToAllowedRoot(rootDir); err != nil {
+		return err
 	}
 	return nil
 }

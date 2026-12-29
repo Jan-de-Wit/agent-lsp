@@ -282,6 +282,11 @@ func autoInitClient(
 	if err != nil || root == "" {
 		return nil
 	}
+	root, err = clampAutoInitRoot(root, filePath)
+	if err != nil {
+		logging.Log(logging.LevelWarning, fmt.Sprintf("auto-init refused %q: %v", filePath, err))
+		return nil
+	}
 
 	initMu.Lock()
 	defer initMu.Unlock()

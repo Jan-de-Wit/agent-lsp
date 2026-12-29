@@ -58,7 +58,7 @@ func buildConsistencyLangConfigs(fixtureBase string) []consistencyLangConfig {
 			serverArgs:  []string{},
 			fixture:     filepath.Join(fixtureBase, "go"),
 			file:        filepath.Join(fixtureBase, "go", "main.go"),
-			hoverLine:   6,  // type Person struct
+			hoverLine:   6, // type Person struct
 			hoverColumn: 6,
 			defLine:     23, // p.Greet() call site
 			defColumn:   17,
@@ -151,6 +151,7 @@ func runConsistencyChecks(t *testing.T, binaryPath string, lang consistencyLangC
 
 	args := append([]string{lang.id, lspBinaryPath}, lang.serverArgs...)
 	cmd := exec.Command(binaryPath, args...)
+	pinIntegrationWorkspace(cmd)
 	client := mcp.NewClient(&mcp.Implementation{Name: "consistency-test", Version: "1.0"}, nil)
 	transport := &mcp.CommandTransport{Command: cmd}
 	session, err := client.Connect(ctx, transport, nil)

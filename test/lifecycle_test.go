@@ -189,6 +189,7 @@ func lcStart(t *testing.T, ctx context.Context, opts lcOptions) *lcAgent {
 	cmd.Env = append(os.Environ(), "HOME="+home, "AGENT_LSP_OUTPUT_FORMAT=json")
 	cmd.Env = append(cmd.Env, lcGoEnvVars()...)
 	cmd.Env = append(cmd.Env, opts.env...)
+	pinIntegrationWorkspace(cmd)
 	transport := &mcp.CommandTransport{Command: cmd, TerminateDuration: opts.terminate}
 	session, err := mcp.NewClient(&mcp.Implementation{Name: "lifecycle-test", Version: "1"}, nil).Connect(ctx, transport, nil)
 	if err != nil {
